@@ -256,6 +256,13 @@ class VKTarget(BaseTarget):
         if not data:
             return None
 
+        logger.debug(
+            "Загрузка фото в VK (peer_id={}, size={} байт, header={})",
+            chat_id,
+            len(data),
+            data[:8].hex(),
+        )
+
         try:
             return await self._call_with_retry(
                 self._photo_uploader.upload,
@@ -270,12 +277,45 @@ class VKTarget(BaseTarget):
                     chat_id,
                     exc,
                 )
-            else:
+                return None
+
+            if exc.code == 100:
                 logger.warning(
-                    "Не удалось загрузить фото в VK для peer_id={}: {}",
+                    "VK отклонил загрузку фото с peer_id={} ({}), пробую с peer_id=0",
                     chat_id,
                     exc,
                 )
+                try:
+                    return await self._call_with_retry(
+                        self._photo_uploader.upload,
+                        data,
+                        peer_id=0,
+                    )
+                except Exception as retry_exc:
+                    logger.warning(
+                        "Повторная загрузка фото с peer_id=0 не удалась ({}), "
+                        "пробую отправить изображение документом",
+                        retry_exc,
+                    )
+                    try:
+                        return await self._call_with_retry(
+                            self._doc_uploader.upload,
+                            data,
+                            peer_id=chat_id,
+                            title=photo.filename,
+                        )
+                    except Exception as doc_exc:
+                        logger.warning(
+                            "Фоллбэк загрузки фото документом также не удался: {}",
+                            doc_exc,
+                        )
+                        return None
+
+            logger.warning(
+                "Не удалось загрузить фото в VK для peer_id={}: {}",
+                chat_id,
+                exc,
+            )
             return None
         except Exception as exc:
             logger.warning(

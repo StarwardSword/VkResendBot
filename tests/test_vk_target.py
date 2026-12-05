@@ -123,3 +123,28 @@ async def test_vk_target_retries_on_rate_limit(
 
     assert send_mock.await_count == 2
     assert sleep_mock.await_count == 1
+
+
+async def test_vk_target_photo_retries_with_peer_id_zero_and_falls_back_to_doc() -> None:
+    vk, send_mock, photo_upload, doc_upload = _make_vk_target()
+    photo_err = VKAPIError[100](error_msg="photo is undefined")
+    photo_upload.side_effect = [photo_err, photo_err]
+
+    msg = UnifiedMessage(
+        sender_name="Иван",
+        text="Картинка",
+        photos=[PhotoAttachment(data=b"imgdata", filename="pic.jpg")],
+    )
+
+    await vk.send(PEER_ID, msg)
+
+    assert photo_upload.await_count == 2
+    assert photo_upload.call_args_list[0].kwargs["peer_id"] == PEER_ID
+    assert photo_upload.call_args_list[1].kwargs["peer_id"] == 0
+    doc_upload.assert_awaited_once_with(b"imgdata", peer_id=PEER_ID, title="pic.jpg")
+    send_mock.assert_awaited_once_with(
+        peer_id=PEER_ID,
+        random_id=0,
+        message="Иван:\nКартинка",
+        attachment="doc-1_7",
+    )
