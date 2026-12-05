@@ -1,0 +1,21 @@
+# Список маршрутов пересылки сообщений между чатами.
+# Каждый маршрут содержит уникальное имя (name), источник (source) и получателя (target).
+# Допустимые типы (type): vk, telegram.
+routes:
+  - name: "vk-to-tg"
+    source:
+      type: vk
+      # peer_id группового чата ВКонтакте (обычно 2000000000 + номер беседы)
+      chat_id: 2000000001
+    target:
+      type: telegram
+      # chat_id целевого группового чата Telegram (для супергрупп начинается с -100...)
+      chat_id: -1001234567890
+
+  - name: "tg-to-vk"
+    source:
+      type: telegram
+      chat_id: -1001234567890
+    target:
+      type: vk
+      chat_id: 2000000001

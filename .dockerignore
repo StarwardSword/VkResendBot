@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.gitignore
+.env
+config.yaml
+cookies.txt
+*.cookies
+logs/
+*.log
+tests/
+PLAN.md
